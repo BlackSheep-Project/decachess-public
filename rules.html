@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decachess — Rules</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<style>
+  :root {
+    --bg-color: #1a1412;
+    --panel-bg: #261f1c;
+    --panel-border: #3d322d;
+    --text-gold: #d4af37;
+    --text-light: #e6ded8;
+    --muted: #a89f91;
+    --callout-bg: #2f2620;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-light);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+    display: flex;
+    justify-content: center;
+  }
+  .page {
+    max-width: 780px;
+    width: 100%;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    color: var(--text-gold);
+    letter-spacing: 4px;
+    font-size: 2.2rem;
+    text-transform: uppercase;
+    font-family: Georgia, serif;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    margin-top: 4px;
+    font-style: italic;
+  }
+  nav {
+    text-align: center;
+    margin: 18px 0 30px;
+  }
+  nav a {
+    color: var(--text-gold);
+    text-decoration: none;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg);
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+  }
+  nav a:hover { border-color: var(--text-gold); }
+
+  .intro {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 28px;
+    color: var(--text-light);
+    line-height: 1.6;
+    font-size: 0.95rem;
+  }
+
+  section { margin-bottom: 30px; }
+  section h2 {
+    color: var(--text-gold);
+    font-size: 1.3rem;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+  }
+  section h3 {
+    color: var(--text-gold);
+    font-size: 1.02rem;
+    margin: 16px 0 6px;
+  }
+  section p { line-height: 1.65; margin-bottom: 10px; font-size: 0.95rem; }
+  section ul { margin: 6px 0 12px 22px; }
+  section li { line-height: 1.6; margin-bottom: 6px; font-size: 0.95rem; }
+
+  .callout {
+    background: var(--callout-bg);
+    border: 1px solid var(--panel-border);
+    border-left: 3px solid var(--text-gold);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 14px 0;
+  }
+  .callout .label {
+    color: var(--text-gold);
+    font-weight: bold;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .callout p { margin: 0; font-size: 0.9rem; color: var(--text-light); }
+
+  .quickref {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 600px) { .quickref { grid-template-columns: 1fr; } }
+  .quickref .card {
+    background: var(--callout-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .quickref .card .t { color: var(--text-gold); font-weight: bold; font-size: 0.88rem; margin-bottom: 4px; }
+  .quickref .card .d { font-size: 0.85rem; color: var(--text-light); line-height: 1.5; }
+
+  footer {
+    text-align: center;
+    margin-top: 40px;
+    padding: 18px 12px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    border-top: 1px solid var(--panel-border);
+  }
+  footer a { color: var(--text-gold); }
+</style>
+</head>
+<body>
+<div style="position:fixed; top:12px; left:12px; z-index:100; text-align:center;">
+  <a href="index.html" title="Black Sheep Concepts">
+    <img src="logo_corner.png" alt="Black Sheep Concepts" style="width:88px; height:auto; display:block; opacity:0.95;">
+  </a>
+  <a href="mailto:BlackSheepConcepts79@gmail.com?subject=Decachess%20Feedback" style="display:block; margin-top:4px; font-size:0.62rem; color:#c9a24b; text-decoration:none; letter-spacing:0.3px;">BlackSheepConcepts79@gmail.com</a>
+</div>
+<div class="page">
+
+  <header>
+    <h1>Decachess</h1>
+    <p>What's Different From Standard Chess</p>
+  </header>
+
+  <nav><a href="index.html">← Back to the Game</a></nav>
+
+  <div class="intro">
+    This is the short version, written for players who already know how a King, Queen, Rook, Bishop, Knight, and Pawn move.
+    Decachess plays on a wider board and adds one new piece, plus four changes to rules you already know.
+    Everything else — check, checkmate, stalemate, how captures work — is exactly as you'd expect.
+  </div>
+
+  <section>
+    <h2>The Board</h2>
+    <p>10×10 instead of 8×8 — files a through j, ranks 1 through 10. Two extra pawns per side, and one new piece (the Archer) slotted in beside each Rook.</p>
+    <p><strong>Back rank:</strong> Rook, Archer, Bishop, Knight, Queen, King, Knight, Bishop, Archer, Rook.</p>
+  </section>
+
+  <section>
+    <h2>New Piece: The Archer</h2>
+    <p>The Archer has a short walk and a separate ranged shot, and never does both in the same turn.</p>
+    <ul>
+      <li><strong>Move:</strong> one square in any direction, king-style — but only onto an empty square. It cannot capture by moving into a piece.</li>
+      <li><strong>Attack:</strong> strikes any enemy piece exactly two squares away in a straight line (orthogonal or diagonal). The Archer does not move to do this — it stays put, and the arrow ignores anything standing in between.</li>
+      <li><strong>Silenced at range 1:</strong> if any enemy piece is directly adjacent, the Archer cannot fire that turn. Closing in shuts it down.</li>
+      <li><strong>Rooks are immune:</strong> no arrow can harm a Rook, at any range, from any angle. This is absolute.</li>
+    </ul>
+    <div class="callout">
+      <div class="label">Worth remembering mid-game</div>
+      <p>The Rook immunity is the rule people forget most often — the geometry can look completely valid and the shot still won't be offered, because the target is a Rook specifically.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Castling</h2>
+    <p>Same underlying rule as standard chess — unmoved King and Rook, clear path, King not in/through/into check — but the wider board means more has to be cleared first.</p>
+    <ul>
+      <li><strong>Kingside:</strong> King moves 2 squares toward the Archer's side (f→h for White). The Rook jumps to the square beside the King's new position. Requires the Knight, Bishop, and Archer on that side to have already moved.</li>
+      <li><strong>Queenside:</strong> King moves 2 squares the other way (f→d for White). Requires the Archer, Bishop, Knight, and Queen to have already moved — a bigger commitment than kingside.</li>
+    </ul>
+    <p>Castling early is rarely realistic here; it tends to be a mid-game payoff once you've actually developed.</p>
+  </section>
+
+  <section>
+    <h2>Pawns: The Triple Leap</h2>
+    <p>A pawn's first move can be 1, 2, or 3 squares forward (path must be fully clear). This exists purely because a 10-wide board is a lot of ground to cover — without it, the center takes too long to contest. Every move after the first is a single square, same as always.</p>
+  </section>
+
+  <section>
+    <h2>En Passant</h2>
+    <p>Works exactly like standard en passant, extended to cover the 3-square leap. The window still lasts exactly one move — miss it and it's gone.</p>
+    <ul>
+      <li><strong>2-square leap:</strong> capturable by an enemy pawn already sitting on the landing rank, adjacent file — same as standard chess.</li>
+      <li><strong>3-square leap:</strong> skips two squares instead of one, and each skipped square has its own independent trigger — an enemy pawn on the middle rank catches the nearer square; an enemy pawn on the landing rank catches the farther one.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Promotion: Graveyard Reinforcement</h2>
+    <p>The single biggest departure from standard chess. There is no automatic queening. A pawn reaching the far rank can only come back as a piece your opponent has already captured from you.</p>
+    <ul>
+      <li>Reaching the back rank lets you choose any piece from your own graveyard — pieces of yours already captured. Any type is eligible, pawns included.</li>
+      <li>If your graveyard is empty when the pawn arrives, it doesn't promote — it freezes on that square. Still fully capturable, just immobile, until you lose something.</li>
+      <li>The moment you lose a piece afterward, a frozen pawn automatically offers you a choice of what to bring back. Multiple frozen pawns resolve first-arrived-first-served.</li>
+      <li>However it resolves, the returned piece cannot move or attack on the turn it appears — it has to wait one full turn.</li>
+    </ul>
+    <div class="callout">
+      <div class="label">Why it matters</div>
+      <p>This turns "push the pawn to the back rank" from a free bonus into a real decision. Arrive with nothing to reinforce with, and you may be donating a piece — or setting a trap, if something's guarding it from behind.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The Controls</h2>
+    <p>A quick reference for the control panel — a couple of these don't behave quite how the button label alone would suggest.</p>
+
+    <h3>Game Mode / Play As</h3>
+    <p>Two dropdowns controlling who plays which side, and whether the opponent is the built-in AI or a second human. Changing either one immediately restarts the game — neither is a live mid-game toggle.</p>
+
+    <h3>AI Level</h3>
+    <p>Novice, Veteran, or Master. This one is safe to change mid-game — the new setting applies to the AI's very next move, without resetting the board.</p>
+
+    <h3>Manual Move Entry</h3>
+    <p>Type a move directly instead of clicking — format is fromSquare-toSquare, e.g. e2-e5 or b1-b3. File letters aren't case-sensitive.</p>
+
+    <h3>Undo Move</h3>
+    <p>Steps back up to 4 plies at once — your last move and your opponent's reply, twice over — or as far back as the game actually goes if it's shorter than that. It is not a single-step undo.</p>
+
+    <h3>Copy Moves / Paste Moves</h3>
+    <p>The portable way to save or restore a game as plain text. Copy Moves puts the full move list on your system clipboard. Paste Moves reads <em>directly</em> from your system clipboard — there's no text box to paste into, so copy a move list first. Pasting always replaces the current game entirely.</p>
+
+    <h3>Save State / Load State</h3>
+    <p>A separate, simpler mechanism — stores one exact snapshot locally in your browser (a single slot; saving again overwrites the previous save). Instant, but only lives on this device.</p>
+
+    <h3>Reset Board</h3>
+    <p>Immediately restarts to a fresh game. No confirmation prompt.</p>
+  </section>
+
+  <section>
+    <h2>Quick Reference</h2>
+    <div class="quickref">
+      <div class="card"><div class="t">The Archer</div><div class="d">Moves 1 square to empty only. Shoots exactly 2 squares in a straight line, no blocking. Silenced if an enemy is adjacent. Cannot ever harm a Rook.</div></div>
+      <div class="card"><div class="t">Castling</div><div class="d">Same safety rules as standard chess. Kingside needs 3 pieces cleared; queenside needs 4.</div></div>
+      <div class="card"><div class="t">Pawns</div><div class="d">First move only: 1, 2, or 3 squares. Every move after: 1 square.</div></div>
+      <div class="card"><div class="t">En Passant</div><div class="d">One-move window, same as standard — extended to cover both the 2- and 3-square leap.</div></div>
+      <div class="card"><div class="t">Promotion</div><div class="d">Resurrect from your own graveyard, your choice. Empty graveyard = pawn freezes until you lose something. Returned piece waits one turn before it can act.</div></div>
+    </div>
+  </section>
+
+  <nav><a href="index.html">← Back to the Game</a></nav>
+
+  <footer>
+    <div>© 2026 Black Sheep Concepts. Free for personal, non-commercial use — playing, copying, and sharing.</div>
+    <div>Commercial use or redistribution requires prior written permission.</div>
+    <div style="font-size:0.7rem; margin-top:4px;">Provided "as is", without warranty of any kind. Black Sheep Concepts is not liable for any damages arising from its use.</div>
+    <div style="margin-top:6px;">Comments, feedback, or business inquiries: <a href="mailto:BlackSheepConcepts79@gmail.com?subject=Decachess%20Feedback">BlackSheepConcepts79@gmail.com</a></div>
+  </footer>
+
+</div>
+</body>
+</html>

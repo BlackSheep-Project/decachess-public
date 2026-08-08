@@ -1,0 +1,1300 @@
+<!--
+  ============================================================================
+  DECACHESS
+  © 2026 Black Sheep Concepts. All rights reserved to the underlying game
+  design, ruleset, and this codebase.
+
+  This software is provided free of charge for personal, non-commercial use,
+  including playing, copying, and sharing for private enjoyment.
+
+  Commercial use, redistribution as part of a commercial product or website,
+  or incorporation into another business's offering requires prior written
+  permission from Black Sheep Concepts.
+
+  This software is provided "as is", without warranty of any kind, express
+  or implied. In no event shall Black Sheep Concepts be liable for any
+  claim, damages, or other liability arising from the use of this software.
+
+  For licensing inquiries, feedback, or comments, contact:
+  BlackSheepConcepts79@gmail.com
+  ============================================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Decachess — 10x10 Chess Variant</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <style>
+    :root {
+      --bg-color: #1a1412;
+      --panel-bg: #261f1c;
+      --panel-border: #3d322d;
+      --text-gold: #d4af37;
+      --text-light: #e6ded8;
+      --square-light: #d8b88d;
+      --square-dark: #8c5a3c;
+      --highlight-select: #f6f059;
+      --highlight-move: rgba(40, 180, 70, 0.6);
+      --highlight-shoot: rgba(220, 50, 50, 0.75);
+      --highlight-last: rgba(255, 200, 50, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    header h1 {
+      color: var(--text-gold);
+      letter-spacing: 4px;
+      font-size: 2.2rem;
+      text-transform: uppercase;
+      font-family: 'Georgia', serif;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #a89f91;
+      letter-spacing: 1px;
+    }
+
+    .main-container {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      max-width: 1300px;
+      width: 100%;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    /* Board Area */
+    .board-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .board-container {
+      display: grid;
+      grid-template-columns: 30px repeat(10, 52px) 30px;
+      grid-template-rows: 30px repeat(10, 52px) 30px;
+      background-color: #120e0c;
+      border: 4px solid var(--panel-border);
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      user-select: none;
+    }
+
+    .coord {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-gold);
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+
+    .square {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+
+    .square.light { background-color: var(--square-light); }
+    .square.dark { background-color: var(--square-dark); }
+    .square.selected { background-color: var(--highlight-select) !important; }
+    .square.last-move { background-color: var(--highlight-last); }
+
+    .square .dot {
+      width: 16px;
+      height: 16px;
+      background-color: var(--highlight-move);
+      border-radius: 50%;
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .square .target-reticle {
+      width: 44px;
+      height: 44px;
+      border: 3px dashed red;
+      border-radius: 50%;
+      position: absolute;
+      animation: spin 6s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .piece {
+      position: relative;
+      z-index: 2;
+      line-height: 1;
+    }
+
+    .piece.white { color: #ffffff; filter: drop-shadow(0px 2px 3px rgba(0,0,0,0.9)); }
+    .piece.black { color: #111111; filter: drop-shadow(0px 1px 2px rgba(255,255,255,0.4)); }
+    .piece.frozen { opacity: 0.55; filter: grayscale(100%) contrast(200%); }
+
+    /* Control Panel */
+    .control-panel {
+      width: 380px;
+      background-color: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    .status-banner {
+      background-color: #14100e;
+      border: 1px solid var(--text-gold);
+      border-radius: 4px;
+      padding: 10px;
+      text-align: center;
+      font-weight: bold;
+      color: var(--text-gold);
+      letter-spacing: 1px;
+      font-size: 1.1rem;
+    }
+
+    .panel-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-group label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: #aaa095;
+      letter-spacing: 1px;
+    }
+
+    select, input, button, textarea {
+      background-color: #171210;
+      border: 1px solid var(--panel-border);
+      color: var(--text-light);
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--text-gold);
+    }
+
+    .btn {
+      background: linear-gradient(180deg, #3a2e28 0%, #241c18 100%);
+      color: var(--text-gold);
+      font-weight: bold;
+      cursor: pointer;
+      border: 1px solid var(--panel-border);
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn:hover {
+      background: linear-gradient(180deg, #4d3e36 0%, #322822 100%);
+      border-color: var(--text-gold);
+    }
+
+    .btn-danger {
+      color: #ff6b6b;
+    }
+
+    .row-flex {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row-flex > * {
+      flex: 1;
+    }
+
+    .graveyard-box {
+      background-color: #15110f;
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 6px;
+      min-height: 36px;
+      font-size: 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .move-log {
+      height: 110px;
+      background-color: #0f0c0a;
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: #4af626;
+    }
+
+    /* Modal for Promotion Selection */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-box {
+      background: var(--panel-bg);
+      border: 2px solid var(--text-gold);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      max-width: 400px;
+    }
+
+    .modal-box h3 {
+      color: var(--text-gold);
+      margin-bottom: 12px;
+    }
+
+    .modal-pieces {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 15px;
+    }
+
+    .modal-piece-btn {
+      font-size: 2.2rem;
+      padding: 8px 14px;
+      background: #171210;
+      border: 1px solid var(--panel-border);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .modal-piece-btn:hover {
+      border-color: var(--text-gold);
+      background: #322822;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div style="position:fixed; top:12px; left:12px; z-index:100; text-align:center;">
+    <a href="index.html" title="Black Sheep Concepts">
+      <img src="logo_corner.png" alt="Black Sheep Concepts" style="width:88px; height:auto; display:block; opacity:0.95;">
+    </a>
+    <a href="mailto:BlackSheepConcepts79@gmail.com?subject=Decachess%20Feedback" style="display:block; margin-top:4px; font-size:0.62rem; color:#c9a24b; text-decoration:none; letter-spacing:0.3px;">BlackSheepConcepts79@gmail.com</a>
+  </div>
+
+  <header>
+    <h1>Decachess</h1>
+    <p>10×10 Extended Chess Variant with The Archer</p>
+  </header>
+
+  <div class="main-container">
+    <div class="board-wrapper">
+      <div id="board" class="board-container"></div>
+    </div>
+
+    <div class="control-panel">
+      <div id="status-banner" class="status-banner">WHITE TO MOVE</div>
+
+      <div class="panel-group">
+        <label>Identity & Match Settings</label>
+        <div class="row-flex">
+          <select id="select-mode">
+            <option value="pvp">Human vs Human</option>
+            <option value="pve" selected>Human vs Computer</option>
+          </select>
+          <select id="select-side">
+            <option value="w" selected>Play as White</option>
+            <option value="b">Play as Black</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <label>AI Level</label>
+        <select id="select-ai-depth">
+          <option value="1">Novice</option>
+          <option value="3" selected>Veteran</option>
+          <option value="4">Master</option>
+        </select>
+      </div>
+
+      <div class="panel-group">
+        <label>Tactical Command Input</label>
+        <div class="row-flex">
+          <input type="text" id="input-move" placeholder="e.g. e2-e5, b1-b3" />
+          <button id="btn-play-move" class="btn">Play</button>
+        </div>
+      </div>
+
+      <button id="btn-undo" class="btn">Undo Move (4 Plies)</button>
+
+      <div class="panel-group">
+        <label>Graveyard (Captured Officers)</label>
+        <div class="row-flex">
+          <div><span style="font-size:0.7rem; color:#aaa;">WHITE:</span><div id="graveyard-w" class="graveyard-box"></div></div>
+          <div><span style="font-size:0.7rem; color:#aaa;">BLACK:</span><div id="graveyard-b" class="graveyard-box"></div></div>
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <label>Move Log / Board Data</label>
+        <div id="move-log" class="move-log"></div>
+      </div>
+
+      <div class="row-flex">
+        <button id="btn-copy-log" class="btn">Copy Moves</button>
+        <button id="btn-paste-log" class="btn">Paste Moves</button>
+      </div>
+
+      <div class="row-flex">
+        <button id="btn-save" class="btn">Save State</button>
+        <button id="btn-load" class="btn">Load State</button>
+      </div>
+
+      <button id="btn-reset" class="btn btn-danger">Reset Board</button>
+    </div>
+  </div>
+
+  <footer style="text-align:center; margin-top:24px; padding:16px 12px; color:#8a7f74; font-size:0.8rem; line-height:1.6;">
+    <div>Decachess — a Black Sheep Concepts project. Free to play and share.</div>
+    <div><a href="rules.html" style="color:#d4af37;">Read the Rules</a></div>
+    <div style="font-size:0.7rem; margin-top:4px;">Provided "as is", without warranty of any kind. Black Sheep Concepts is not liable for any damages arising from its use.</div>
+    <div>
+      Comments, feedback, or business inquiries welcome:
+      <a href="mailto:BlackSheepConcepts79@gmail.com?subject=Decachess%20Feedback" style="color:#d4af37;">BlackSheepConcepts79@gmail.com</a>
+    </div>
+  </footer>
+
+  <!-- Promotion Selection Modal -->
+  <div id="promotion-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>Graveyard Reinforcement</h3>
+      <p>Select a captured piece from your graveyard to resurrect:</p>
+      <div id="modal-piece-list" class="modal-pieces"></div>
+    </div>
+  </div>
+
+  <div id="paste-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:520px; text-align:left;">
+      <h3 style="text-align:center;">Paste Move List</h3>
+      <p style="text-align:center; margin-bottom:10px;">Paste your move list below (Ctrl+V), then click Load. This replaces the current game.</p>
+      <textarea id="paste-textarea" style="width:100%; min-height:160px; background:#120e0c; color:#e6ded8; border:1px solid #3d322d; border-radius:6px; padding:10px; font-family:monospace; font-size:0.85rem; box-sizing:border-box; margin-bottom:12px;"></textarea>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button id="paste-modal-cancel" class="btn" style="width:auto; padding:8px 18px;">Cancel</button>
+        <button id="paste-modal-load" class="btn" style="width:auto; padding:8px 18px;">Load</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. CONSTANTS & GAME STATE
+       ========================================================================== */
+    const FILES = ['a','b','c','d','e','f','g','h','i','j'];
+    const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+    // Piece Unicode Representation
+    const SYMBOLS = {
+      w: { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', A:'🏹', P:'♙' },
+      b: { K:'♚', Q:'♛', R:'♜', B:'♝', N:'♞', A:'🏹', P:'♟' }
+    };
+
+    const PIECE_VALUES = { P: 100, N: 320, B: 330, A: 400, R: 500, Q: 900, K: 20000 };
+
+    let replayMode = false; // true while replaying a pasted move list — prevents the AI from firing mid-replay
+    let gameState = {
+      board: Array(10).fill(null).map(() => Array(10).fill(null)),
+      turn: 'w',
+      selectedSq: null,
+      legalMoves: [],
+      history: [], // stores previous board states for undo/repetition
+      moveLog: [], // stores move coordinate strings
+      graveyard: { w: [], b: [] },
+      enPassantTarget: null, // { r, c, pawnR, pawnC }
+      halfMoveClock: 0,
+      fullMoveNumber: 1,
+      isGameOver: false,
+      frozenPawns: [], // [{r, c, color}]
+      aiRecentFromSquares: [] // last few squares the AI itself moved FROM — used to discourage cycling back to them
+    };
+
+    /* ==========================================================================
+       2. INITIALIZATION & SETUP
+       ========================================================================== */
+    function initBoard() {
+      gameState.board = Array(10).fill(null).map(() => Array(10).fill(null));
+      
+      // Standard Decachess Back Rank Configuration: R, A, B, N, Q, K, N, B, A, R
+      const backRank = ['R', 'A', 'B', 'N', 'Q', 'K', 'N', 'B', 'A', 'R'];
+
+      // Setup White (Ranks 1 and 2 => Indices 0 and 1)
+      for (let c = 0; c < 10; c++) {
+        gameState.board[0][c] = { type: backRank[c], color: 'w', moved: false, cooldown: false, frozen: false };
+        gameState.board[1][c] = { type: 'P', color: 'w', moved: false, cooldown: false, frozen: false };
+      }
+
+      // Setup Black (Ranks 9 and 10 => Indices 8 and 9)
+      for (let c = 0; c < 10; c++) {
+        gameState.board[8][c] = { type: 'P', color: 'b', moved: false, cooldown: false, frozen: false };
+        gameState.board[9][c] = { type: backRank[c], color: 'b', moved: false, cooldown: false, frozen: false };
+      }
+
+      gameState.turn = 'w';
+      gameState.selectedSq = null;
+      gameState.legalMoves = [];
+      gameState.history = [];
+      gameState.moveLog = [];
+      gameState.graveyard = { w: [], b: [] };
+      gameState.enPassantTarget = null;
+      gameState.halfMoveClock = 0;
+      gameState.fullMoveNumber = 1;
+      gameState.isGameOver = false;
+      gameState.aiRecentFromSquares = [];
+
+      render();
+      if (!replayMode) checkAITurn();
+    }
+
+    /* ==========================================================================
+       3. HELPER FUNCTIONS & COORDINATES
+       ========================================================================== */
+    function inBounds(r, c) { return r >= 0 && r < 10 && c >= 0 && c < 10; }
+    function toCoord(r, c) { return FILES[c] + (r + 1); }
+    function parseCoord(str) {
+      if (!str || str.length < 2) return null;
+      const file = str[0].toLowerCase();
+      const rank = parseInt(str.substring(1));
+      const c = FILES.indexOf(file);
+      const r = rank - 1;
+      return (inBounds(r, c)) ? { r, c } : null;
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => row.map(cell => cell ? { ...cell } : null));
+    }
+
+    /* ==========================================================================
+       4. MOVEMENT & RULES ENGINE
+       ========================================================================== */
+    // Check if an Archer is silenced by an adjacent enemy piece
+    function isArcherSilenced(board, r, c, color) {
+      const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for (let [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color !== color) {
+          return true; // Adjacent enemy shuts down bow
+        }
+      }
+      return false;
+    }
+
+    // Pseudo-legal move generator
+    function getPseudoMoves(board, r, c, epTarget) {
+      const piece = board[r][c];
+      if (!piece || piece.frozen || piece.cooldown) return [];
+
+      const moves = []; // Objects: { r, c, isShot: bool, isEP: bool, isCastle: bool }
+      const color = piece.color;
+      const enemyColor = (color === 'w') ? 'b' : 'w';
+
+      // KING
+      if (piece.type === 'K') {
+        const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+        for (let [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color === enemyColor)) {
+            moves.push({ r: nr, c: nc });
+          }
+        }
+        // Castling (Kingside: King -> h (c=7), Rook -> g (c=6); Queenside: King -> d (c=3), Rook -> c (c=2))
+        if (!piece.moved) {
+          // Kingside (Rook on j, c=9)
+          const rookK = board[r][9];
+          if (rookK && rookK.type === 'R' && !rookK.moved) {
+            if (!board[r][6] && !board[r][7] && !board[r][8]) { // clear path
+              moves.push({ r, c: 7, isCastle: 'K' });
+            }
+          }
+          // Queenside (Rook on a, c=0)
+          const rookQ = board[r][0];
+          if (rookQ && rookQ.type === 'R' && !rookQ.moved) {
+            if (!board[r][1] && !board[r][2] && !board[r][3] && !board[r][4]) { // clear path
+              moves.push({ r, c: 3, isCastle: 'Q' });
+            }
+          }
+        }
+      }
+
+      // QUEEN, ROOK, BISHOP (Sliding pieces)
+      if (piece.type === 'Q' || piece.type === 'R' || piece.type === 'B') {
+        const dirs = [];
+        if (piece.type !== 'B') dirs.push([-1,0],[1,0],[0,-1],[0,1]); // Straight
+        if (piece.type !== 'R') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]); // Diagonal
+
+        for (let [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!board[nr][nc]) {
+              moves.push({ r: nr, c: nc });
+            } else {
+              if (board[nr][nc].color === enemyColor) moves.push({ r: nr, c: nc });
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      }
+
+      // KNIGHT
+      if (piece.type === 'N') {
+        const dirs = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (let [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color === enemyColor)) {
+            moves.push({ r: nr, c: nc });
+          }
+        }
+      }
+
+      // ARCHER
+      if (piece.type === 'A') {
+        // 1. Move: 1 square in any direction ONLY to empty square
+        const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+        for (let [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && !board[nr][nc]) {
+            moves.push({ r: nr, c: nc, isShot: false });
+          }
+        }
+        // 2. Attack: Ranged shot exactly 2 squares away straight line
+        if (!isArcherSilenced(board, r, c, color)) {
+          const shootDirs = [[-2,-2],[-2,0],[-2,2],[0,-2],[0,2],[2,-2],[2,0],[2,2]];
+          for (let [dr, dc] of shootDirs) {
+            let nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color === enemyColor) {
+              // Immunity check: Rooks cannot be harmed by Archer arrows
+              if (board[nr][nc].type !== 'R') {
+                moves.push({ r: nr, c: nc, isShot: true });
+              }
+            }
+          }
+        }
+      }
+
+      // PAWN (Triple Leap + Extended En Passant)
+      if (piece.type === 'P') {
+        const fwd = (color === 'w') ? 1 : -1;
+        const startRank = (color === 'w') ? 1 : 8;
+
+        // Standard forward move
+        if (inBounds(r + fwd, c) && !board[r + fwd][c]) {
+          moves.push({ r: r + fwd, c });
+
+          // Multi-square initial leap choices (1, 2, or 3 squares)
+          if (r === startRank) {
+            if (inBounds(r + 2*fwd, c) && !board[r + 2*fwd][c]) {
+              moves.push({ r: r + 2*fwd, c });
+              if (inBounds(r + 3*fwd, c) && !board[r + 3*fwd][c]) {
+                moves.push({ r: r + 3*fwd, c });
+              }
+            }
+          }
+        }
+
+        // Standard Diagonal Captures
+        for (let dc of [-1, 1]) {
+          let nr = r + fwd, nc = c + dc;
+          if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color === enemyColor) {
+            moves.push({ r: nr, c: nc });
+          }
+        }
+
+        // En Passant Captures
+        if (epTarget) {
+          for (let dc of [-1, 1]) {
+            if (r + fwd === epTarget.r && c + dc === epTarget.c) {
+              moves.push({ r: epTarget.r, c: epTarget.c, isEP: true });
+            }
+          }
+        }
+      }
+
+      return moves;
+    }
+
+    // Check if a square is attacked by opponent
+    function isSquareAttacked(board, targetR, targetC, attackerColor) {
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const piece = board[r][c];
+          if (piece && piece.color === attackerColor) {
+            const pMoves = getPseudoMoves(board, r, c, null);
+            for (let m of pMoves) {
+              if (m.r === targetR && m.c === targetC) {
+                return true;
+              }
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    // Locate King position
+    function findKing(board, color) {
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (board[r][c] && board[r][c].type === 'K' && board[r][c].color === color) {
+            return { r, c };
+          }
+        }
+      }
+      return null;
+    }
+
+    function isInCheck(board, color) {
+      const kingPos = findKing(board, color);
+      if (!kingPos) return false;
+      const enemyColor = (color === 'w') ? 'b' : 'w';
+      return isSquareAttacked(board, kingPos.r, kingPos.c, enemyColor);
+    }
+
+    // Fully validated legal move generator (filters out king-in-check moves)
+    function getLegalMoves(board, r, c, epTarget) {
+      const piece = board[r][c];
+      if (!piece) return [];
+
+      const pseudo = getPseudoMoves(board, r, c, epTarget);
+      const legal = [];
+
+      for (let m of pseudo) {
+        // Castling path check: cannot castle out of, through, or into check
+        if (m.isCastle) {
+          if (isInCheck(board, piece.color)) continue;
+          const enemyColor = (piece.color === 'w') ? 'b' : 'w';
+          if (m.isCastle === 'K') {
+            if (isSquareAttacked(board, r, 6, enemyColor) || isSquareAttacked(board, r, 7, enemyColor)) continue;
+          } else if (m.isCastle === 'Q') {
+            if (isSquareAttacked(board, r, 4, enemyColor) || isSquareAttacked(board, r, 3, enemyColor)) continue;
+          }
+        }
+
+        // Simulate move
+        const simBoard = cloneBoard(board);
+        applyMoveToBoard(simBoard, { from: {r, c}, to: {r: m.r, c: m.c}, isShot: m.isShot, isEP: m.isEP, isCastle: m.isCastle }, epTarget);
+
+        if (!isInCheck(simBoard, piece.color)) {
+          legal.push(m);
+        }
+      }
+
+      return legal;
+    }
+
+    function getAllLegalMoves(board, color, epTarget) {
+      let allMoves = [];
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (board[r][c] && board[r][c].color === color) {
+            const moves = getLegalMoves(board, r, c, epTarget);
+            for (let m of moves) {
+              allMoves.push({ from: {r, c}, to: {r: m.r, c: m.c}, isShot: m.isShot, isEP: m.isEP, isCastle: m.isCastle });
+            }
+          }
+        }
+      }
+      return allMoves;
+    }
+
+    // Pure board manipulation without triggers
+    function applyMoveToBoard(board, move, epTarget) {
+      const { from, to, isShot, isEP, isCastle } = move;
+      const piece = board[from.r][from.c];
+
+      if (isShot) {
+        // Archer ranged shot: target eliminated, Archer stays in place
+        board[to.r][to.c] = null;
+        return;
+      }
+
+      if (isEP && epTarget) {
+        // En Passant capture: remove target pawn
+        board[epTarget.pawnR][epTarget.pawnC] = null;
+      }
+
+      if (isCastle) {
+        if (isCastle === 'K') {
+          board[from.r][7] = { ...piece, moved: true };
+          board[from.r][6] = { ...board[from.r][9], moved: true };
+          board[from.r][5] = null;
+          board[from.r][9] = null;
+        } else {
+          board[from.r][3] = { ...piece, moved: true };
+          board[from.r][2] = { ...board[from.r][0], moved: true };
+          board[from.r][5] = null;
+          board[from.r][0] = null;
+        }
+        return;
+      }
+
+      // Standard move / move-capture
+      board[to.r][to.c] = { ...piece, moved: true };
+      board[from.r][from.c] = null;
+    }
+
+    /* ==========================================================================
+       5. GAME ACTIONS & PROMOTION HANDLER
+       ========================================================================== */
+    function makeMove(from, to, promotionChoice = null) {
+      const piece = gameState.board[from.r][from.c];
+      const moves = getLegalMoves(gameState.board, from.r, from.c, gameState.enPassantTarget);
+      const moveObj = moves.find(m => m.r === to.r && m.c === to.c);
+
+      if (!moveObj) return false;
+
+      // Save state for undo
+      gameState.history.push({
+        board: cloneBoard(gameState.board),
+        turn: gameState.turn,
+        graveyard: JSON.parse(JSON.stringify(gameState.graveyard)),
+        enPassantTarget: gameState.enPassantTarget ? { ...gameState.enPassantTarget } : null,
+        halfMoveClock: gameState.halfMoveClock,
+        fullMoveNumber: gameState.fullMoveNumber,
+        moveLog: [...gameState.moveLog]
+      });
+
+      // Handle Captures into Graveyard
+      const captured = gameState.board[to.r][to.c];
+      if (captured && !moveObj.isShot) {
+        if (captured.type !== 'P') gameState.graveyard[captured.color].push(captured.type);
+      } else if (moveObj.isShot && captured) {
+        if (captured.type !== 'P') gameState.graveyard[captured.color].push(captured.type);
+      } else if (moveObj.isEP && gameState.enPassantTarget) {
+        const epPawn = gameState.board[gameState.enPassantTarget.pawnR][gameState.enPassantTarget.pawnC];
+        if (epPawn && epPawn.type !== 'P') gameState.graveyard[epPawn.color].push(epPawn.type);
+      }
+
+      // Execute base movement
+      applyMoveToBoard(gameState.board, { from, to, isShot: moveObj.isShot, isEP: moveObj.isEP, isCastle: moveObj.isCastle }, gameState.enPassantTarget);
+
+      // Handle En Passant Target Generation
+      gameState.enPassantTarget = null;
+      if (piece.type === 'P') {
+        const dist = Math.abs(to.r - from.r);
+        if (dist > 1) {
+          const fwd = (piece.color === 'w') ? 1 : -1;
+          // For 2 or 3 sq leap, create En Passant target square
+          gameState.enPassantTarget = {
+            r: from.r + fwd,
+            c: from.c,
+            pawnR: to.r,
+            pawnC: to.c
+          };
+        }
+      }
+
+      // Check for Pawn Promotion / Graveyard Reinforcement
+      const backRank = (piece.color === 'w') ? 9 : 0;
+      if (piece.type === 'P' && to.r === backRank) {
+        const availableGraveyard = gameState.graveyard[piece.color];
+        if (availableGraveyard.length > 0) {
+          if (promotionChoice && availableGraveyard.includes(promotionChoice)) {
+            // Apply promotion choice
+            const idx = availableGraveyard.indexOf(promotionChoice);
+            availableGraveyard.splice(idx, 1);
+            gameState.board[to.r][to.c] = { type: promotionChoice, color: piece.color, moved: true, cooldown: true, frozen: false };
+          } else {
+            // Prompt human player via modal or auto-select highest for AI
+            if (isCurrentPlayerAI()) {
+              const bestChoice = availableGraveyard.sort((a,b) => PIECE_VALUES[b] - PIECE_VALUES[a])[0];
+              const idx = availableGraveyard.indexOf(bestChoice);
+              availableGraveyard.splice(idx, 1);
+              gameState.board[to.r][to.c] = { type: bestChoice, color: piece.color, moved: true, cooldown: true, frozen: false };
+            } else {
+              promptPromotionModal(from, to, piece.color);
+              return true; // Execution pauses until modal resolves
+            }
+          }
+        } else {
+          // Empty graveyard = Frozen pawn on back rank
+          gameState.board[to.r][to.c].frozen = true;
+        }
+      }
+
+      // Unfreeze / Cool down pieces owned by next turn player
+      const nextTurn = (gameState.turn === 'w') ? 'b' : 'w';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (gameState.board[r][c] && gameState.board[r][c].color === nextTurn) {
+            gameState.board[r][c].cooldown = false; // Cooldown expires on turn start
+            // Check if frozen pawn can now unfreeze due to graveyard content
+            if (gameState.board[r][c].frozen && gameState.graveyard[nextTurn].length > 0) {
+              const pieceType = gameState.graveyard[nextTurn].shift();
+              gameState.board[r][c] = { type: pieceType, color: nextTurn, moved: true, cooldown: true, frozen: false };
+            }
+          }
+        }
+      }
+
+      // Update Move Log
+      const moveNotation = `${toCoord(from.r, from.c)}-${toCoord(to.r, to.c)}${promotionChoice ? '=' + promotionChoice : ''}`;
+      gameState.moveLog.push(moveNotation);
+
+      // Switch Turn
+      gameState.turn = nextTurn;
+      if (gameState.turn === 'w') gameState.fullMoveNumber++;
+
+      gameState.selectedSq = null;
+      gameState.legalMoves = [];
+
+      evaluateGameState();
+      render();
+      if (!replayMode) checkAITurn();
+      return true;
+    }
+
+    function evaluateGameState() {
+      const legalMoves = getAllLegalMoves(gameState.board, gameState.turn, gameState.enPassantTarget);
+      const inCheck = isInCheck(gameState.board, gameState.turn);
+
+      if (legalMoves.length === 0) {
+        gameState.isGameOver = true;
+        if (inCheck) {
+          const winner = (gameState.turn === 'w') ? 'BLACK' : 'WHITE';
+          setBanner(`CHECKMATE! ${winner} WINS!`);
+        } else {
+          setBanner('STALEMATE! GAME DRAWN.');
+        }
+      } else if (inCheck) {
+        setBanner(`${gameState.turn === 'w' ? 'WHITE' : 'BLACK'} IS IN CHECK!`);
+      } else if (isInsufficientMaterial()) {
+        gameState.isGameOver = true;
+        setBanner('DRAW — INSUFFICIENT MATERIAL');
+      } else {
+        setBanner(`${gameState.turn === 'w' ? 'WHITE' : 'BLACK'} TO MOVE`);
+      }
+    }
+
+    function isInsufficientMaterial() {
+      let pieces = [];
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (gameState.board[r][c]) pieces.push(gameState.board[r][c].type);
+        }
+      }
+      if (pieces.length === 2 && pieces.every(p => p === 'K')) return true;
+      if (pieces.length === 3 && pieces.filter(p => p === 'K').length === 2 && (pieces.includes('B') || pieces.includes('N'))) return true;
+      return false;
+    }
+
+    /* ==========================================================================
+       6. AI ENGINE IMPLEMENTATION
+       ========================================================================== */
+    function isCurrentPlayerAI() {
+      const mode = document.getElementById('select-mode').value;
+      if (mode === 'pvp') return false;
+      const aiSide = (document.getElementById('select-side').value === 'w') ? 'b' : 'w';
+      return gameState.turn === aiSide;
+    }
+
+    function checkAITurn() {
+      if (gameState.isGameOver || !isCurrentPlayerAI()) return;
+
+      setTimeout(() => {
+        const depth = parseInt(document.getElementById('select-ai-depth').value);
+        const isNovice = (depth === 1); // Novice tier: shallow depth + a real chance of a suboptimal move
+        const bestMove = getBestAIMove(depth, isNovice);
+        if (bestMove) {
+          gameState.aiRecentFromSquares.unshift({ r: bestMove.from.r, c: bestMove.from.c });
+          gameState.aiRecentFromSquares = gameState.aiRecentFromSquares.slice(0, 5); // remember the last 5 squares it moved from
+          makeMove(bestMove.from, bestMove.to);
+        }
+      }, 300);
+    }
+
+    function evaluateBoard(board) {
+      let score = 0;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const p = board[r][c];
+          if (p) {
+            let val = PIECE_VALUES[p.type] || 0;
+            if (p.frozen) val *= 0.2;
+            score += (p.color === 'w') ? val : -val;
+          }
+        }
+      }
+      return score;
+    }
+
+    // Repetition penalty: discourages the AI from cycling back to any square it recently moved
+    // FROM — not just undoing its immediately preceding move. A shallow search sees no reason to
+    // avoid returning to an equally-scored position, and a longer 3-or-4-square rotation slips
+    // right past a check that only remembers one move back, so this tracks a short window instead.
+    const REPETITION_PENALTY = 80; // base penalty for the most-recently-vacated square; tapers for older ones
+    function repetitionAdjustedValue(rawVal, move, movingColor) {
+      const recents = gameState.aiRecentFromSquares;
+      if (!recents || recents.length === 0) return rawVal;
+      const idx = recents.findIndex(sq => sq.r === move.to.r && sq.c === move.to.c);
+      if (idx === -1) return rawVal;
+      const penalty = REPETITION_PENALTY * (1 - idx * 0.2); // 80, 64, 48, 32, 16 for the 5 most recent squares
+      return (movingColor === 'w') ? rawVal - penalty : rawVal + penalty;
+    }
+
+    function getBestAIMove(depth, isNovice) {
+      const moves = getAllLegalMoves(gameState.board, gameState.turn, gameState.enPassantTarget);
+      if (moves.length === 0) return null;
+
+      // Novice tier: with a real chance, skip the search entirely and just play a random
+      // legal move — simulates a human-style slip rather than a weaker-but-still-optimal engine.
+      if (isNovice && Math.random() < 0.25) {
+        return moves[Math.floor(Math.random() * moves.length)];
+      }
+
+      let bestMove = null;
+      let bestVal = (gameState.turn === 'w') ? -Infinity : Infinity;
+
+      for (let m of moves) {
+        const simBoard = cloneBoard(gameState.board);
+        applyMoveToBoard(simBoard, m, gameState.enPassantTarget);
+        let val = minimax(simBoard, depth - 1, -Infinity, Infinity, gameState.turn === 'b');
+        val = repetitionAdjustedValue(val, m, gameState.turn);
+
+        if (gameState.turn === 'w') {
+          if (val > bestVal) { bestVal = val; bestMove = m; }
+        } else {
+          if (val < bestVal) { bestVal = val; bestMove = m; }
+        }
+      }
+      return bestMove;
+    }
+
+    function minimax(board, depth, alpha, beta, isMaximizing) {
+      if (depth === 0) return evaluateBoard(board);
+
+      const color = isMaximizing ? 'w' : 'b';
+      const moves = getAllLegalMoves(board, color, null);
+
+      if (moves.length === 0) return evaluateBoard(board);
+
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (let m of moves) {
+          const sim = cloneBoard(board);
+          applyMoveToBoard(sim, m, null);
+          let evalVal = minimax(sim, depth - 1, alpha, beta, false);
+          maxEval = Math.max(maxEval, evalVal);
+          alpha = Math.max(alpha, evalVal);
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (let m of moves) {
+          const sim = cloneBoard(board);
+          applyMoveToBoard(sim, m, null);
+          let evalVal = minimax(sim, depth - 1, alpha, beta, true);
+          minEval = Math.min(minEval, evalVal);
+          beta = Math.min(beta, evalVal);
+          if (beta <= alpha) break;
+        }
+        return minEval;
+      }
+    }
+
+    /* ==========================================================================
+       7. UI RENDERING & EVENT HANDLING
+       ========================================================================== */
+    function setBanner(text) {
+      document.getElementById('status-banner').innerText = text;
+    }
+
+    function render() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+
+      // Cosmetic-only board flip: when playing as Black, reverse render order so the
+      // player's own pieces appear at the bottom. The underlying board array and every
+      // move/rule function always use the true, unflipped (r,c) coordinates — only the
+      // visual drawing order changes here.
+      const flip = document.getElementById('select-side').value === 'b';
+      const rowOrder = flip ? [0,1,2,3,4,5,6,7,8,9] : [9,8,7,6,5,4,3,2,1,0];
+      const colOrder = flip ? [9,8,7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7,8,9];
+      const fileLabels = flip ? [...FILES].slice().reverse() : FILES;
+
+      // Top Coordinates (a-j)
+      boardEl.appendChild(createDiv('coord', ''));
+      fileLabels.forEach(f => boardEl.appendChild(createDiv('coord', f.toUpperCase())));
+      boardEl.appendChild(createDiv('coord', ''));
+
+      // Ranks, in render order (top to bottom) — reversed when flip is active
+      for (let r of rowOrder) {
+        boardEl.appendChild(createDiv('coord', r + 1));
+
+        for (let c of colOrder) {
+          const square = createDiv('square', '');
+          const isLight = (r + c) % 2 !== 0;
+          square.classList.add(isLight ? 'light' : 'dark');
+
+          // Highlight selection
+          if (gameState.selectedSq && gameState.selectedSq.r === r && gameState.selectedSq.c === c) {
+            square.classList.add('selected');
+          }
+
+          // Render Pieces
+          const piece = gameState.board[r][c];
+          if (piece) {
+            const pieceEl = createDiv('piece', SYMBOLS[piece.color][piece.type]);
+            pieceEl.classList.add(piece.color === 'w' ? 'white' : 'black');
+            if (piece.frozen) pieceEl.classList.add('frozen');
+            square.appendChild(pieceEl);
+          }
+
+          // Movement dots and targeting reticles
+          if (gameState.selectedSq) {
+            const move = gameState.legalMoves.find(m => m.r === r && m.c === c);
+            if (move) {
+              if (move.isShot) {
+                const reticle = createDiv('target-reticle', '');
+                square.appendChild(reticle);
+              } else {
+                const dot = createDiv('dot', '');
+                square.appendChild(dot);
+              }
+            }
+          }
+
+          // Click handler
+          square.addEventListener('click', () => handleSquareClick(r, c));
+          boardEl.appendChild(square);
+        }
+
+        boardEl.appendChild(createDiv('coord', r + 1));
+      }
+
+      // Bottom Coordinates (a-j)
+      boardEl.appendChild(createDiv('coord', ''));
+      fileLabels.forEach(f => boardEl.appendChild(createDiv('coord', f.toUpperCase())));
+      boardEl.appendChild(createDiv('coord', ''));
+
+      // Render Graveyards
+      document.getElementById('graveyard-w').innerText = gameState.graveyard.w.map(p => SYMBOLS.w[p]).join(' ');
+      document.getElementById('graveyard-b').innerText = gameState.graveyard.b.map(p => SYMBOLS.b[p]).join(' ');
+
+      // Render Move Log
+      document.getElementById('move-log').innerText = gameState.moveLog.join(', ');
+    }
+
+    function createDiv(className, text) {
+      const el = document.createElement('div');
+      el.className = className;
+      el.innerText = text;
+      return el;
+    }
+
+    function handleSquareClick(r, c) {
+      if (gameState.isGameOver || isCurrentPlayerAI()) return;
+
+      if (gameState.selectedSq) {
+        const { r: selR, c: selC } = gameState.selectedSq;
+        if (selR === r && selC === c) {
+          gameState.selectedSq = null;
+          gameState.legalMoves = [];
+        } else {
+          const move = gameState.legalMoves.find(m => m.r === r && m.c === c);
+          if (move) {
+            makeMove(gameState.selectedSq, { r, c });
+          } else if (gameState.board[r][c] && gameState.board[r][c].color === gameState.turn) {
+            gameState.selectedSq = { r, c };
+            gameState.legalMoves = getLegalMoves(gameState.board, r, c, gameState.enPassantTarget);
+          } else {
+            gameState.selectedSq = null;
+            gameState.legalMoves = [];
+          }
+        }
+      } else {
+        if (gameState.board[r][c] && gameState.board[r][c].color === gameState.turn) {
+          gameState.selectedSq = { r, c };
+          gameState.legalMoves = getLegalMoves(gameState.board, r, c, gameState.enPassantTarget);
+        }
+      }
+      render();
+    }
+
+    function promptPromotionModal(from, to, color) {
+      const modal = document.getElementById('promotion-modal');
+      const pieceList = document.getElementById('modal-piece-list');
+      pieceList.innerHTML = '';
+
+      const available = [...new Set(gameState.graveyard[color])];
+      available.forEach(type => {
+        const btn = createDiv('modal-piece-btn', SYMBOLS[color][type]);
+        btn.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          makeMove(from, to, type);
+        });
+        pieceList.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    /* ==========================================================================
+       8. BUTTON COMMANDS & UI INTEGRATION
+       ========================================================================== */
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      // Undo 4 plies (2 full turns) or max available
+      const steps = Math.min(4, gameState.history.length);
+      if (steps === 0) return;
+
+      let prevState = null;
+      for (let i = 0; i < steps; i++) {
+        prevState = gameState.history.pop();
+      }
+
+      if (prevState) {
+        gameState.board = prevState.board;
+        gameState.turn = prevState.turn;
+        gameState.graveyard = prevState.graveyard;
+        gameState.enPassantTarget = prevState.enPassantTarget;
+        gameState.halfMoveClock = prevState.halfMoveClock;
+        gameState.fullMoveNumber = prevState.fullMoveNumber;
+        gameState.moveLog = prevState.moveLog;
+        gameState.isGameOver = false;
+        gameState.selectedSq = null;
+        gameState.legalMoves = [];
+        evaluateGameState();
+        render();
+      }
+    });
+
+    function submitTacticalMove() {
+      const input = document.getElementById('input-move').value.trim();
+      const parts = input.split('-');
+      if (parts.length === 2) {
+        const from = parseCoord(parts[0]);
+        const to = parseCoord(parts[1]);
+        if (from && to) {
+          makeMove(from, to);
+          document.getElementById('input-move').value = '';
+        }
+      }
+    }
+
+    document.getElementById('btn-play-move').addEventListener('click', submitTacticalMove);
+
+    document.getElementById('input-move').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitTacticalMove();
+      }
+    });
+
+    document.getElementById('btn-copy-log').addEventListener('click', () => {
+      navigator.clipboard.writeText(gameState.moveLog.join(', '));
+      alert('Move list copied to clipboard!');
+    });
+
+    function applyPastedMoveList(text) {
+      if (!text) return;
+      replayMode = true;
+      initBoard();
+      const moves = text.split(',').map(s => s.trim()).filter(Boolean);
+      moves.forEach(mStr => {
+        const parts = mStr.split('=')[0].split('-');
+        const promo = mStr.split('=')[1] || null;
+        if (parts.length === 2) {
+          const from = parseCoord(parts[0]);
+          const to = parseCoord(parts[1]);
+          if (from && to) makeMove(from, to, promo);
+        }
+      });
+      replayMode = false;
+      checkAITurn(); // now that the position is fully rebuilt, let the AI move for real if it's actually its turn
+    }
+
+    document.getElementById('btn-paste-log').addEventListener('click', () => {
+      document.getElementById('paste-textarea').value = '';
+      document.getElementById('paste-modal').classList.remove('hidden');
+      document.getElementById('paste-textarea').focus();
+    });
+
+    document.getElementById('paste-modal-cancel').addEventListener('click', () => {
+      document.getElementById('paste-modal').classList.add('hidden');
+    });
+
+    document.getElementById('paste-modal-load').addEventListener('click', () => {
+      const text = document.getElementById('paste-textarea').value.trim();
+      document.getElementById('paste-modal').classList.add('hidden');
+      applyPastedMoveList(text);
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      localStorage.setItem('decachess_save', JSON.stringify(gameState));
+      alert('Game state saved!');
+    });
+
+    document.getElementById('btn-load').addEventListener('click', () => {
+      const saved = localStorage.getItem('decachess_save');
+      if (saved) {
+        gameState = JSON.parse(saved);
+        render();
+        evaluateGameState();
+        alert('Game state loaded!');
+      }
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', initBoard);
+    document.getElementById('select-mode').addEventListener('change', initBoard);
+    document.getElementById('select-side').addEventListener('change', initBoard);
+
+    // Initial Start
+    initBoard();
+  </script>
+</body>
+</html>
